@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Tic Tac Toe</title>
+<style>
+    body {
+margin: 0;
+font-family: sans-serif;
+background: #f0f0f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    transition: background 0.5s;
+    }
+    #mode-select {
+    margin-bottom: 1rem;
+    }
+    #board {
+    display: grid;
+    grid-template: repeat(3, 100px) / repeat(3, 100px);
+    gap: 5px;
+    }
+    .cell {
+    width: 100px;
+    height: 100px;
+    background: white;
+    font-size: 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    }
+    .cell.disabled { cursor: default; }
+    .blue { color: blue; }
+    .red { color: red; }
+    #message {
+    margin-top: 1rem;
+    font-size: 1.2rem;
+    }
+    button { margin: 0 0.5rem; padding: 0.5rem 1rem; }
+</style>
+</head>
+<body>
+<div id="mode-select">
+    <button id="two-player">Two Player</button>
+    <button id="vs-computer">Vs Computer</button>
+</div>
+<div id="board"></div>
+<div id="message"></div>
+
+<script>
+    const boardEl = document.getElementById('board');
+    const msgEl = document.getElementById('message');
+    const modeTwo = document.getElementById('two-player');
+    const modeAI = document.getElementById('vs-computer');
+    let board, currentPlayer, gameOver, vsComputer;
+
+    const wins = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+    ];
+
+    function init(mode) {
+    vsComputer = mode === 'ai';
+    board = Array(9).fill('');
+    currentPlayer = 'X';
+    gameOver = false;
+    document.body.style.background = '';
+    msgEl.textContent = `Current: ${currentPlayer}`;
+    renderBoard();
+    if (vsComputer && currentPlayer === 'O') aiMove();
+    }
+
+    function renderBoard() {
+    boardEl.innerHTML = '';
+    board.forEach((cell, i) => {
+        const div = document.createElement('div');
+        div.className = 'cell';
+        if (cell) div.classList.add(cell === 'X' ? 'blue' : 'red', 'disabled');
+        div.textContent = cell;
+        div.addEventListener('click', () => playerMove(i));
+        boardEl.appendChild(div);
+    });
+    }
+
+    function playerMove(i) {
+    if (gameOver || board[i]) return;
+    board[i] = currentPlayer;
+    checkState();
+    switchTurn();
+    renderBoard();
+    if (!gameOver && vsComputer && currentPlayer === 'O') {
+        setTimeout(aiMove, 300);
+    }
+    }
+
+    function switchTurn() {
+    if (!gameOver) {
+        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+        msgEl.textContent = `Current: ${currentPlayer}`;
+    }
+    }
+
+    function checkState() {
+    for (let combo of wins) {
+        const [a,b,c] = combo;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        gameOver = true;
+        const winner = board[a];
+        msgEl.textContent = `🎉 ${winner} wins!`;
+        document.body.style.background = winner === 'X' ? 'lightblue' : 'lightcoral';
+        return;
+        }
+    }
+    if (!board.includes('')) {
+        gameOver = true;
+        msgEl.textContent = `It's a draw!`;
+        document.body.style.background = '#ddd';
+    }
+    }
+
+    function aiMove() {
+    let bestScore = -Infinity;
+    let move;
+    for (let i = 0; i < 9; i++) {
+        if (!board[i]) {
+        board[i] = 'O';
+        let score = minimax(board, 0, false);
+        board[i] = '';
+        if (score > bestScore) {
+            bestScore = score;
+            move = i;
+        }
+        }
+    }
+    board[move] = 'O';
+    checkState();
+    switchTurn();
+    renderBoard();
+    }
+
+    function minimax(newBoard, depth, isMaximizing) {
+    let result = evaluateBoard(newBoard);
+    if (result !== null) return result;
+
+    if (isMaximizing) {
+        let bestScore = -Infinity;
+        for (let i = 0; i < 9; i++) {
+        if (!newBoard[i]) {
+            newBoard[i] = 'O';
+            let score = minimax(newBoard, depth + 1, false);
+            newBoard[i] = '';
+            bestScore = Math.max(score, bestScore);
+        }
+        }
+        return bestScore;
+    } else {
+        let bestScore = Infinity;
+        for (let i = 0; i < 9; i++) {
+        if (!newBoard[i]) {
+            newBoard[i] = 'X';
+            let score = minimax(newBoard, depth + 1, true);
+            newBoard[i] = '';
+            bestScore = Math.min(score, bestScore);
+        }
+        }
+        return bestScore;
+    }
+    }
+
+    function evaluateBoard(b) {
+    for (let combo of wins) {
+        const [a, b1, c] = combo;
+        if (b[a] && b[a] === b[b1] && b[a] === b[c]) {
+        return b[a] === 'O' ? 10 : -10;
+        }
+    }
+    if (!b.includes('')) return 0;
+    return null;
+    }
+
+    modeTwo.addEventListener('click', () => init('two'));
+    modeAI.addEventListener('click', () => init('ai'));
+
+    init('two'); // Start with two-player mode
+</script>
+</body>
+</html>
